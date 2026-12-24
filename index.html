@@ -3386,5 +3386,74 @@
         }
       })();
     </script>
+  
+    <!-- Visit analytics: sends only session ID, page URL, referrer, and browser user-agent. -->
+    <script>
+      (() => {
+        "use strict";
+
+        const VISIT_ANALYTICS_URL =
+          "https://script.google.com/macros/s/AKfycbyn8rWHH5DlNXMT8UZLU_1sQSK3CItzMdc1WdpsXRYFYTvPr-Td1M02erD1MccnQ_4n/exec";
+
+        function getVisitSessionId() {
+          const storageKey = "maryam_visit_session_id";
+
+          try {
+            let sessionId = sessionStorage.getItem(storageKey);
+
+            if (!sessionId) {
+              sessionId =
+                typeof crypto !== "undefined" && crypto.randomUUID
+                  ? crypto.randomUUID()
+                  : "visit-" +
+                    Date.now().toString(36) +
+                    "-" +
+                    Math.random().toString(36).slice(2, 12);
+
+              sessionStorage.setItem(storageKey, sessionId);
+            }
+
+            return sessionId;
+          } catch (_) {
+            return "visit-" +
+              Date.now().toString(36) +
+              "-" +
+              Math.random().toString(36).slice(2, 12);
+          }
+        }
+
+        function recordVisit() {
+          const visitData = {
+            sessionId: getVisitSessionId(),
+            pageUrl: window.location.href,
+            referrer: document.referrer || "",
+            userAgent: navigator.userAgent || ""
+          };
+
+          try {
+            fetch(VISIT_ANALYTICS_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: {
+                "Content-Type": "text/plain;charset=UTF-8"
+              },
+              body: JSON.stringify(visitData),
+              keepalive: true
+            }).catch(() => {
+              // Analytics must never interrupt the website experience.
+            });
+          } catch (_) {
+            // Ignore analytics errors so the website continues normally.
+          }
+        }
+
+        if (document.readyState === "complete") {
+          recordVisit();
+        } else {
+          window.addEventListener("load", recordVisit, { once: true });
+        }
+      })();
+    </script>
+
   </body>
 </html>
